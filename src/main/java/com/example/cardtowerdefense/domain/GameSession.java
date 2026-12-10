@@ -1,0 +1,99 @@
+package com.example.cardtowerdefense.domain;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 1試合分のゲーム状態（拠点HP、所持ゴールド、ウェーブ進行、配置済みタワー、出現中の敵）を統合管理するクラス。
+ */
+public class GameSession {
+
+    public static final int BASIC_TOWER_COST = 10;
+    public static final int BASIC_TOWER_DAMAGE = 10;
+    public static final double BASIC_TOWER_RANGE = 120.0;
+    public static final double BASIC_TOWER_ATTACK_INTERVAL = 1.0;
+
+    private final EnemyRoute route;
+    private final int maxWave;
+    private int baseHp;
+    private int gold;
+    private int currentWave = 0;
+    private GameStatus status = GameStatus.PREPARING;
+    private final List<Tower> towers = new ArrayList<>();
+    private final List<Enemy> enemies = new ArrayList<>();
+    private int towerSequence;
+    private int enemySequence;
+
+    public GameSession(EnemyRoute route, int initialBaseHp, int initialGold, int maxWaves) {
+        if (route == null || initialBaseHp <= 0 || initialGold < 0 || maxWaves <= 0) {
+            throw new IllegalArgumentException("不正な初期状態です");
+        }
+        this.route = route;
+        this.maxWave = maxWaves;
+        this.baseHp = initialBaseHp;
+        this.gold = initialGold;
+    }
+
+    public Tower placeTower(Position position) {
+        if (position == null) {
+            throw new IllegalArgumentException("場所が指定されていません");
+        }
+        if (status == GameStatus.VICTORY || status == GameStatus.GAME_OVER) {
+            throw new IllegalStateException("終了しています");
+        }
+        if (gold < BASIC_TOWER_COST) {
+            throw new IllegalStateException("ゴールドが不足しています");
+        }
+        gold -= BASIC_TOWER_COST;
+        Tower tower = new Tower("T-" + (++towerSequence), position, BASIC_TOWER_DAMAGE, BASIC_TOWER_RANGE,
+                BASIC_TOWER_ATTACK_INTERVAL);
+        towers.add(tower);
+        return tower;
+    }
+
+    public void startNextWave() {
+        if (status != GameStatus.PREPARING || currentWave >= maxWave) {
+            throw new IllegalStateException("次のウェーブを開始できる状況ではありません");
+        }
+        currentWave += 1;
+        status = GameStatus.IN_WAVE;
+        int enemyCount = 2 + currentWave;
+        for (int i = 0; i < enemyCount; i++) {
+            Enemy enemy = new Enemy("E-" + (++enemySequence), 50 + currentWave * 20, 40, 20, route);
+            enemies.add(enemy);
+        }
+    }
+
+    public EnemyRoute getRoute() {
+        return route;
+    }
+
+    public int getMaxWave() {
+        return maxWave;
+    }
+
+    public int getBaseHp() {
+        return baseHp;
+    }
+
+    public int getGold() {
+        return gold;
+    }
+
+    public int getCurrentWave() {
+        return currentWave;
+    }
+
+    public GameStatus getStatus() {
+        return status;
+    }
+
+    public List<Tower> getTowers() {
+        return List.copyOf(towers);
+    }
+
+    public List<Enemy> getEnemies() {
+        return List.copyOf(enemies);
+    }
+
+}
