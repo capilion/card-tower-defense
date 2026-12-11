@@ -96,4 +96,37 @@ public class GameSession {
         return List.copyOf(enemies);
     }
 
+    public void update(double deltaSeconds) {
+        if (status != GameStatus.IN_WAVE || deltaSeconds <= 0) {
+            return;
+        }
+        for (Enemy enemy : enemies) {
+            enemy.move(deltaSeconds);
+        }
+        for (Tower tower : towers) {
+            tower.update(deltaSeconds, enemies);
+        }
+        List<Enemy> remainingEnemies = new ArrayList<>();
+        for (Enemy enemy : enemies) {
+            if (enemy.isDefeated()) {
+                gold += enemy.getRewardGold();
+            } else if (enemy.hasReachedGoal()) {
+                baseHp = Math.max(0, baseHp - 1);
+            } else {
+                remainingEnemies.add(enemy);
+            }
+        }
+        enemies.clear();
+        enemies.addAll(remainingEnemies);
+        if (baseHp <= 0) {
+            status = GameStatus.GAME_OVER;
+        } else if (enemies.isEmpty()) {
+            if (currentWave >= maxWave) {
+                status = GameStatus.VICTORY;
+            } else {
+                status = GameStatus.PREPARING;
+            }
+
+        }
+    }
 }
