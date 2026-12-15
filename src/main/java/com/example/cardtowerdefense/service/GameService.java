@@ -25,7 +25,7 @@ public class GameService {
                 new Position(0, 100),
                 new Position(250, 100),
                 new Position(250, 380),
-                new Position(550, 150),
+                new Position(550, 380),
                 new Position(550, 150),
                 new Position(800, 150)));
         this.session = new GameSession(route, 10, 50, 5);
