@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Card Tower Defense</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <h1>Card Tower Defense</h1>
+
+    <!-- ステータス表示エリア（HUD） -->
+    <div id="hud">
+        <div>状態: <span id="statusText">-</span></div>
+        <div>HP: <span id="baseHp">-</span></div>
+        <div>Gold: <span id="gold">-</span></div>
+        <div>Wave: <span id="wave">-</span></div>
+        <div>タワー費用: <span id="towerCost">-</span>G</div>
+    </div>
+
+    <!-- 操作ボタン -->
+    <div id="controls">
+        <button id="startWaveBtn">次のウェーブ開始</button>
+        <button id="resetBtn">リセット</button>
+    </div>
+
+    <!-- エラーや通知の表示欄 -->
+    <div id="message"></div>
+
+    <!-- ゲーム盤面（GameServiceのルート 0〜800 に合わせたサイズ） -->
+    <canvas id="gameCanvas" width="800" height="500"></canvas>
+
+    <!-- 画面の部品を作り終えたあとに game.js を読み込む -->
+    <script src="game.js"></script>
+</body>
+
+</html>
