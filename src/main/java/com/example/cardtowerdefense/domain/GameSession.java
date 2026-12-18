@@ -12,6 +12,9 @@ public class GameSession {
     public static final int BASIC_TOWER_DAMAGE = 10;
     public static final double BASIC_TOWER_RANGE = 120.0;
     public static final double BASIC_TOWER_ATTACK_INTERVAL = 1.0;
+    public static final double ENEMY_SPAWN_INTERVAL = 1.0;
+    private int remainingEnemiesToSpawn = 0;
+    private double spawnCooldownSeconds = 0.0;
 
     private final EnemyRoute route;
     private final int maxWave;
@@ -57,11 +60,9 @@ public class GameSession {
         }
         currentWave += 1;
         status = GameStatus.IN_WAVE;
-        int enemyCount = 2 + currentWave;
-        for (int i = 0; i < enemyCount; i++) {
-            Enemy enemy = new Enemy("E-" + (++enemySequence), 50 + currentWave * 20, 40, 20, route);
-            enemies.add(enemy);
-        }
+        remainingEnemiesToSpawn = 2 + currentWave;
+        spawnCooldownSeconds = 0.0;
+
     }
 
     public EnemyRoute getRoute() {
@@ -100,6 +101,15 @@ public class GameSession {
         if (status != GameStatus.IN_WAVE || deltaSeconds <= 0) {
             return;
         }
+        if (remainingEnemiesToSpawn > 0) {
+            spawnCooldownSeconds -= deltaSeconds;
+            if (spawnCooldownSeconds <= 0) {
+                Enemy enemy = new Enemy("E-" + (++enemySequence), 50 + currentWave * 20, 40, 20, route);
+                enemies.add(enemy);
+                remainingEnemiesToSpawn--;
+                spawnCooldownSeconds = ENEMY_SPAWN_INTERVAL;
+            }
+        }
         for (Enemy enemy : enemies) {
             enemy.move(deltaSeconds);
         }
@@ -120,7 +130,7 @@ public class GameSession {
         enemies.addAll(remainingEnemies);
         if (baseHp <= 0) {
             status = GameStatus.GAME_OVER;
-        } else if (enemies.isEmpty()) {
+        } else if (enemies.isEmpty() && remainingEnemiesToSpawn == 0) {
             if (currentWave >= maxWave) {
                 status = GameStatus.VICTORY;
             } else {
