@@ -1,6 +1,13 @@
 package com.example.cardtowerdefense.domain;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+
+import com.example.cardtowerdefense.domain.effect.OnHitEffect;
+import com.example.cardtowerdefense.domain.strategy.AttackStrategy;
+import com.example.cardtowerdefense.domain.strategy.SingleTargetAttackStrategy;
 
 /**
  * タワー。配置座標、攻撃力、射程距離、攻撃間隔およびクールダウン状態を管理する。
@@ -12,6 +19,9 @@ public class Tower {
     private double range;
     private double attackIntervalSeconds;
     private double cooldownSecond;
+    private final Set<TowerType> unlockedTypes = new HashSet<>();
+    private final List<OnHitEffect> onHitEffects = new ArrayList<>();
+    private AttackStrategy attackStrategy = new SingleTargetAttackStrategy();
 
     public Tower(String id, Position position, int damage, double range, double attackIntervalSeconds) {
         if (id == null || id.isBlank() || position == null || damage <= 0 || range <= 0 || attackIntervalSeconds <= 0) {
@@ -54,9 +64,58 @@ public class Tower {
         if (target == null) {
             return List.of();
         }
-        target.takeDamage(this.damage);
+        List<Enemy> hitEnemies = this.attackStrategy.execute(this, target, enemies);
+        for (Enemy hitEnemy : hitEnemies) {
+            if (hitEnemy.isAlive()) {
+                for (OnHitEffect effect : this.onHitEffects) {
+                    effect.apply(hitEnemy);
+                }
+            }
+        }
         this.cooldownSecond = this.attackIntervalSeconds;
-        return List.of(target);
+        return hitEnemies;
+    }
+
+    public void upgradeDamage(int amount) {
+        if (amount <= 0) {
+            throw new IllegalArgumentException("入力された値が不正です");
+        }
+        this.damage += amount;
+    }
+
+    public void upgradeRange(double amount) {
+        if (amount <= 0) {
+            throw new IllegalArgumentException("入力された値が不正です");
+        }
+        this.range += amount;
+    }
+
+    public void upgradeAttackSpeed(double multiplier) {
+        if (multiplier <= 0 || multiplier >= 1.0) {
+            throw new IllegalArgumentException("入力された値が不正です");
+        }
+        this.attackIntervalSeconds = Math.max(0.1, this.attackIntervalSeconds * multiplier);
+    }
+
+    public void setAttackStrategy(AttackStrategy newStrategy) {
+        if (newStrategy == null) {
+            throw new IllegalArgumentException("入力された値が不正です");
+        }
+        this.attackStrategy = newStrategy;
+    }
+
+    public void addOnHitEffect(OnHitEffect effect) {
+        if (effect == null) {
+            throw new IllegalArgumentException("入力された値が不正です");
+        }
+        this.onHitEffects.add(effect);
+    }
+
+    public void unlockType(TowerType type) {
+        if (type == null || type == TowerType.BASIC) {
+            throw new IllegalArgumentException("入力された値が不正です");
+        }
+        this.unlockedTypes.add(type);
     }
 
     public String getId() {
@@ -81,6 +140,22 @@ public class Tower {
 
     public double getCooldownSecond() {
         return cooldownSecond;
+    }
+
+    public boolean hasType(TowerType type) {
+        return this.unlockedTypes.contains(type);
+    }
+
+    public Set<TowerType> getUnlockedTypes() {
+        return Set.copyOf(this.unlockedTypes);
+    }
+
+    public AttackStrategy getAttackStrategy() {
+        return this.attackStrategy;
+    }
+
+    public List<OnHitEffect> getOnHitEffects() {
+        return List.copyOf(this.onHitEffects);
     }
 
 }

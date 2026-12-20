@@ -16,6 +16,9 @@ public class Enemy {
     private int targetWaypointIndex;
     private boolean reachedGoal;
 
+    private double slowMultiplier = 1.0;
+    private double slowRemainingSeconds = 0.0;
+
     public Enemy(String id, int maxHp, double speed, int rewardGold, EnemyRoute route) {
         if (id == null || id.isBlank() || maxHp <= 0 || speed <= 0 || rewardGold < 0 || route == null) {
             throw new IllegalArgumentException();
@@ -38,11 +41,19 @@ public class Enemy {
         this.currentHp = Math.max(0, this.currentHp - damage);
     }
 
+    public void applySlow(double multiplier, double durationSeconds) {
+        if (multiplier <= 0 || multiplier >= 1.0 || durationSeconds <= 0) {
+            throw new IllegalArgumentException("値が不正です");
+        }
+        this.slowMultiplier = Math.min(this.slowMultiplier, multiplier);
+        this.slowRemainingSeconds = Math.max(this.slowRemainingSeconds, durationSeconds);
+    }
+
     public void move(double deltaSeconds) {
         if (isDefeated() || reachedGoal || deltaSeconds <= 0) {
             return;
         }
-        double moveDistance = this.speed * deltaSeconds;
+        double moveDistance = getEffectiveSpeed() * deltaSeconds;
         Position target = this.route.getWaypoint(this.targetWaypointIndex);
         double distanceToTarget = this.position.distanceTo(target);
         if (distanceToTarget <= moveDistance) {
@@ -54,6 +65,12 @@ public class Enemy {
             }
         } else {
             this.position = this.position.moveTowards(target, moveDistance);
+        }
+        if (slowRemainingSeconds > 0) {
+            this.slowRemainingSeconds = Math.max(0.0, slowRemainingSeconds - deltaSeconds);
+            if (slowRemainingSeconds <= 0.0) {
+                slowMultiplier = 1.0;
+            }
         }
     }
 
@@ -103,6 +120,14 @@ public class Enemy {
 
     public boolean isReachedGoal() {
         return reachedGoal;
+    }
+
+    public double getEffectiveSpeed() {
+        return this.speed * this.slowMultiplier;
+    }
+
+    public boolean isSlowed() {
+        return this.slowRemainingSeconds > 0;
     }
 
 }
