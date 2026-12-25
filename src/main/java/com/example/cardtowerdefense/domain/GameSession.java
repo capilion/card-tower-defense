@@ -26,6 +26,7 @@ public class GameSession {
     private final List<Enemy> enemies = new ArrayList<>();
     private int towerSequence;
     private int enemySequence;
+    private final int maxBaseHp;
 
     public GameSession(EnemyRoute route, int initialBaseHp, int initialGold, int maxWaves) {
         if (route == null || initialBaseHp <= 0 || initialGold < 0 || maxWaves <= 0) {
@@ -34,6 +35,7 @@ public class GameSession {
         this.route = route;
         this.maxWave = maxWaves;
         this.baseHp = initialBaseHp;
+        this.maxBaseHp = initialBaseHp;
         this.gold = initialGold;
     }
 
@@ -63,38 +65,6 @@ public class GameSession {
         remainingEnemiesToSpawn = 2 + currentWave;
         spawnCooldownSeconds = 0.0;
 
-    }
-
-    public EnemyRoute getRoute() {
-        return route;
-    }
-
-    public int getMaxWave() {
-        return maxWave;
-    }
-
-    public int getBaseHp() {
-        return baseHp;
-    }
-
-    public int getGold() {
-        return gold;
-    }
-
-    public int getCurrentWave() {
-        return currentWave;
-    }
-
-    public GameStatus getStatus() {
-        return status;
-    }
-
-    public List<Tower> getTowers() {
-        return List.copyOf(towers);
-    }
-
-    public List<Enemy> getEnemies() {
-        return List.copyOf(enemies);
     }
 
     public void update(double deltaSeconds) {
@@ -136,7 +106,57 @@ public class GameSession {
             } else {
                 status = GameStatus.PREPARING;
             }
-
         }
     }
+
+    public void healBase(int amount) {
+        if (amount <= 0) {
+            throw new IllegalArgumentException("入力された値が不正です");
+        }
+        this.baseHp = Math.min(maxBaseHp, baseHp + amount);
+    }
+
+    public void addGold(int amount) {
+        if (amount <= 0) {
+            throw new IllegalArgumentException("入力された値が不正です");
+        }
+        this.gold += amount;
+    }
+
+    public EnemyRoute getRoute() {
+        return route;
+    }
+
+    public int getMaxWave() {
+        return maxWave;
+    }
+
+    public int getBaseHp() {
+        return baseHp;
+    }
+
+    public int getGold() {
+        return gold;
+    }
+
+    public int getCurrentWave() {
+        return currentWave;
+    }
+
+    public GameStatus getStatus() {
+        return status;
+    }
+
+    public List<Tower> getTowers() {
+        return List.copyOf(towers);
+    }
+
+    public List<Enemy> getEnemies() {
+        return List.copyOf(enemies);
+    }
+
+    public int getMaxHp() {
+        return maxBaseHp;
+    }
+
 }
