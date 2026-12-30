@@ -1,7 +1,14 @@
 package com.example.cardtowerdefense.domain;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+
+import com.example.cardtowerdefense.domain.card.CardPool;
+import com.example.cardtowerdefense.domain.card.PlayerUpgradeCard;
+import com.example.cardtowerdefense.domain.card.TowerUpgradeCard;
+import com.example.cardtowerdefense.domain.card.UpgradeCard;
 
 /**
  * 1試合分のゲーム状態（拠点HP、所持ゴールド、ウェーブ進行、配置済みタワー、出現中の敵）を統合管理するクラス。
@@ -27,9 +34,17 @@ public class GameSession {
     private int towerSequence;
     private int enemySequence;
     private final int maxBaseHp;
+    private final CardPool cardPool;
+    private final List<TowerUpgradeCard> appliedTowerUpgrades = new ArrayList<>();
+    private final Set<String> acquiredRewardCardIds = new HashSet<>();
+    private List<UpgradeCard> pendingRewardCards = List.of();
 
     public GameSession(EnemyRoute route, int initialBaseHp, int initialGold, int maxWaves) {
-        if (route == null || initialBaseHp <= 0 || initialGold < 0 || maxWaves <= 0) {
+        this(route, initialBaseHp, initialGold, maxWaves, new CardPool());
+    }
+
+    public GameSession(EnemyRoute route, int initialBaseHp, int initialGold, int maxWaves, CardPool cardPool) {
+        if (route == null || initialBaseHp <= 0 || initialGold < 0 || maxWaves <= 0 || cardPool == null) {
             throw new IllegalArgumentException("不正な初期状態です");
         }
         this.route = route;
@@ -37,6 +52,7 @@ public class GameSession {
         this.baseHp = initialBaseHp;
         this.maxBaseHp = initialBaseHp;
         this.gold = initialGold;
+        this.cardPool = cardPool;
     }
 
     public Tower placeTower(Position position) {
@@ -53,6 +69,10 @@ public class GameSession {
         Tower tower = new Tower("T-" + (++towerSequence), position, BASIC_TOWER_DAMAGE, BASIC_TOWER_RANGE,
                 BASIC_TOWER_ATTACK_INTERVAL);
         towers.add(tower);
+        for (TowerUpgradeCard upgrade : appliedTowerUpgrades) {
+            upgrade.apply(tower);
+        }
+
         return tower;
     }
 
@@ -104,9 +124,63 @@ public class GameSession {
             if (currentWave >= maxWave) {
                 status = GameStatus.VICTORY;
             } else {
-                status = GameStatus.PREPARING;
+                List<UpgradeCard> rewards = cardPool.drawWaveRewardCards(3, acquiredRewardCardIds);
+                if (rewards.isEmpty()) {
+                    pendingRewardCards = List.of();
+                    status = GameStatus.PREPARING;
+                } else {
+                    pendingRewardCards = rewards;
+                    status = GameStatus.REWARD_SELECTION;
+                }
             }
         }
+    }
+
+    private void applyCard(UpgradeCard card) {
+        switch (card) {
+            case PlayerUpgradeCard playerCard -> playerCard.apply(this);
+            case TowerUpgradeCard towerCard -> {
+                appliedTowerUpgrades.add(towerCard);
+                for (Tower tower : towers) {
+                    towerCard.apply(tower);
+                }
+            }
+        }
+    }
+
+    public UpgradeCard buyShopCard(String cardId) {
+        if (status == GameStatus.VICTORY || status == GameStatus.GAME_OVER) {
+            throw new IllegalStateException("実行できるステータスではありません");
+        }
+        UpgradeCard card = cardPool.findShopCardById(cardId)
+                .orElseThrow(() -> new IllegalArgumentException("指定されたショップカードが見つかりません"));
+        if (gold < card.getCost()) {
+            throw new IllegalStateException("指定されたコスト以下のゴールドしか所持していません");
+        }
+        gold -= card.getCost();
+        applyCard(card);
+        return card;
+    }
+
+    public UpgradeCard selectRewardCard(String cardId) {
+        if (status != GameStatus.REWARD_SELECTION) {
+            throw new IllegalStateException("ステータスが受け取る状態になっていません");
+        }
+        UpgradeCard selected = null;
+        for (UpgradeCard card : pendingRewardCards) {
+            if (card.getId().equals(cardId)) {
+                selected = card;
+                break;
+            }
+        }
+        if (selected == null) {
+            throw new IllegalArgumentException("取得されたものがありません");
+        }
+        acquiredRewardCardIds.add(selected.getId());
+        applyCard(selected);
+        pendingRewardCards = List.of();
+        status = GameStatus.PREPARING;
+        return selected;
     }
 
     public void healBase(int amount) {
@@ -157,6 +231,14 @@ public class GameSession {
 
     public int getMaxHp() {
         return maxBaseHp;
+    }
+
+    public List<UpgradeCard> getShopCards() {
+        return cardPool.getShopCards();
+    }
+
+    public List<UpgradeCard> getPendingRewardCards() {
+        return List.copyOf(pendingRewardCards);
     }
 
 }

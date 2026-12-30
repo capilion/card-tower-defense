@@ -8,5 +8,7 @@ public enum GameStatus {
     PREPARING,
     IN_WAVE,
     VICTORY,
-    GAME_OVER;
+    GAME_OVER,
+    REWARD_SELECTION;
+
 }
