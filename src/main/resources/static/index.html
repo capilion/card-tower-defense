@@ -13,26 +13,46 @@
 
     <!-- ステータス表示エリア（HUD） -->
     <div id="hud">
-        <div>状態: <span id="statusText">-</span></div>
-        <div>HP: <span id="baseHp">-</span></div>
-        <div>Gold: <span id="gold">-</span></div>
-        <div>Wave: <span id="wave">-</span></div>
-        <div>タワー費用: <span id="towerCost">-</span>G</div>
+        <div class="hud-item">状態: <span id="statusText" class="status-badge">-</span></div>
+        <div class="hud-item">HP: <span id="baseHp">-</span></div>
+        <div class="hud-item">Gold: <span id="gold">-</span>G</div>
+        <div class="hud-item">Wave: <span id="wave">-</span></div>
+        <div class="hud-item">タワー費用: <span id="towerCost">-</span>G</div>
     </div>
 
     <!-- 操作ボタン -->
     <div id="controls">
-        <button id="startWaveBtn">次のウェーブ開始</button>
-        <button id="resetBtn">リセット</button>
+        <button id="startWaveBtn" class="btn-primary">次のウェーブ開始</button>
+        <button id="resetBtn" class="btn-secondary">リセット</button>
+        <button id="soundToggleBtn" class="btn-secondary">効果音: ON</button>
     </div>
 
     <!-- エラーや通知の表示欄 -->
     <div id="message"></div>
 
-    <!-- ゲーム盤面（GameServiceのルート 0〜800 に合わせたサイズ） -->
-    <canvas id="gameCanvas" width="800" height="500"></canvas>
+    <!-- メイン領域：盤面 ＋ ショップ -->
+    <div id="gameLayout">
+        <div id="boardArea">
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+            <div class="hint">盤面をクリックしてタワーを配置できます（ウェーブ中でもショップ購入OK）</div>
+        </div>
 
-    <!-- 画面の部品を作り終えたあとに game.js を読み込む -->
+        <aside id="shopPanel">
+            <h2>ショップ</h2>
+            <p class="panel-subtitle">ゴールドで購入して全タワーを強化（新設タワーにも引き継ぎ）</p>
+            <div id="shopCards" class="card-list"></div>
+        </aside>
+    </div>
+
+    <!-- ウェーブクリア報酬モーダル（REWARD_SELECTION 時に表示） -->
+    <div id="rewardModal" class="modal hidden">
+        <div class="modal-content">
+            <h2>ウェーブクリア報酬</h2>
+            <p class="panel-subtitle">進化カードを1枚選んで全タワーを進化させよう！</p>
+            <div id="rewardCards" class="reward-grid"></div>
+        </div>
+    </div>
+
     <script src="game.js"></script>
 </body>
 

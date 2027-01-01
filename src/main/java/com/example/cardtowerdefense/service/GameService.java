@@ -46,6 +46,16 @@ public class GameService {
         return GameStateDto.from(this.session);
     }
 
+    public synchronized GameStateDto buyShopCard(String cardId) {
+        this.session.buyShopCard(cardId);
+        return GameStateDto.from(this.session);
+    }
+
+    public synchronized GameStateDto selectRewardCard(String cardId) {
+        this.session.selectRewardCard(cardId);
+        return GameStateDto.from(this.session);
+    }
+
     @Scheduled(fixedRate = 50)
     public synchronized void tick() {
         this.session.update(0.05);

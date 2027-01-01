@@ -22,6 +22,9 @@ public class GameController {
     public record PlaceTowerRequest(double x, double y) {
     }
 
+    public record CardActionRequest(String cardId) {
+    }
+
     @GetMapping("/state")
     public GameStateDto getState() {
         return gameService.getState();
@@ -40,6 +43,22 @@ public class GameController {
     @PostMapping("/towers")
     public GameStateDto placeTower(@RequestBody PlaceTowerRequest request) {
         return gameService.placeTower(request.x(), request.y());
+    }
+
+    @PostMapping("/shop/buy")
+    public GameStateDto buyShopCard(@RequestBody CardActionRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("カードIDが指定されていません");
+        }
+        return gameService.buyShopCard(request.cardId());
+    }
+
+    @PostMapping("/rewards/select")
+    public GameStateDto selectRewardCard(@RequestBody CardActionRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("カードIDが指定されていません");
+        }
+        return gameService.selectRewardCard(request.cardId());
     }
 
     @ExceptionHandler({ IllegalArgumentException.class, IllegalStateException.class })

@@ -19,6 +19,7 @@ public class Tower {
     private double range;
     private double attackIntervalSeconds;
     private double cooldownSecond;
+    private double facingAngleRadians = -Math.PI / 2.0;
     private final Set<TowerType> unlockedTypes = new HashSet<>();
     private final List<OnHitEffect> onHitEffects = new ArrayList<>();
     private AttackStrategy attackStrategy = new SingleTargetAttackStrategy();
@@ -56,12 +57,15 @@ public class Tower {
         if (deltaSeconds > 0) {
             this.cooldownSecond = Math.max(0.0, this.cooldownSecond - deltaSeconds);
         }
-        if (this.cooldownSecond > 0) {
-            return List.of();
-        }
-
         Enemy target = findTarget(enemies);
-        if (target == null) {
+        if (target != null) {
+            double dx = target.getPosition().getX() - this.position.getX();
+            double dy = target.getPosition().getY() - this.position.getY();
+            if (dx != 0.0 || dy != 0.0) {
+                this.facingAngleRadians = Math.atan2(dy, dx);
+            }
+        }
+        if (this.cooldownSecond > 0 || target == null) {
             return List.of();
         }
         List<Enemy> hitEnemies = this.attackStrategy.execute(this, target, enemies);
@@ -140,6 +144,10 @@ public class Tower {
 
     public double getCooldownSecond() {
         return cooldownSecond;
+    }
+
+    public double getFacingAngleRadians() {
+        return facingAngleRadians;
     }
 
     public boolean hasType(TowerType type) {
