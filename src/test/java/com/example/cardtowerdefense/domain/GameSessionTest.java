@@ -1,10 +1,15 @@
 package com.example.cardtowerdefense.domain;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Random;
 
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+
+import com.example.cardtowerdefense.domain.card.CardPool;
 
 /**
  * GameSessionのタワー配置・ウェーブ進行・報酬精算・勝敗判定を検証する単体テスト。
@@ -49,5 +54,64 @@ class GameSessionTest {
         }
         assertEquals(0, session.getBaseHp());
         assertEquals(GameStatus.GAME_OVER, session.getStatus());
+    }
+
+    @Test
+    void buysShopCardDuringWaveAndAppliesToNewTowers() {
+        GameSession session = new GameSession(route, 2, 45, 5);
+        Tower tower1 = session.placeTower(new Position(100, 0));
+        session.startNextWave();
+        session.buyShopCard("TOWER_DAMAGE_BOOST");
+
+        assertEquals(10, session.getGold());
+        assertEquals(15, tower1.getDamage());
+
+        Tower tower2 = session.placeTower(new Position(120, 0));
+        assertEquals(15, tower2.getDamage());
+
+        assertThrows(IllegalArgumentException.class, () -> session.buyShopCard("UNKNOWN"));
+        assertThrows(IllegalStateException.class, () -> session.buyShopCard("TOWER_DAMAGE_BOOST"));
+    }
+
+    @Test
+    void selectsWaveRewardCardAndEvolvesAllTowers() {
+        CardPool pool = new CardPool(new Random(42));
+        GameSession session = new GameSession(route, 2, 100, 2, pool);
+
+        for (int i = 0; i < 8; i++) {
+            session.placeTower(new Position(100, 0));
+        }
+        session.startNextWave();
+        for (int i = 0; i < 10; i++) {
+            session.update(1.0);
+        }
+        assertEquals(GameStatus.REWARD_SELECTION, session.getStatus());
+        assertEquals(3, session.getPendingRewardCards().size());
+
+        assertThrows(IllegalStateException.class, () -> session.startNextWave());
+        session.selectRewardCard("TOWER_CANON");
+
+        assertEquals(GameStatus.PREPARING, session.getStatus());
+        assertTrue(session.getPendingRewardCards().isEmpty());
+
+        for (Tower tower : session.getTowers()) {
+            assertTrue(tower.hasType(TowerType.CANNON));
+        }
+    }
+
+    @Test
+    void buysBaseRepairCardAndHealsBaseHp() {
+        GameSession session = new GameSession(route, 5, 50, 1);
+        session.startNextWave();
+        for (int i = 0; i < 6; i++) {
+            session.update(1.0);
+        }
+
+        int damageHp = session.getBaseHp();
+        assertTrue(damageHp < 5);
+        session.buyShopCard("BASE_REPAIR");
+
+        assertEquals(25, session.getGold());
+        assertEquals(damageHp + 1, session.getBaseHp());
     }
 }
